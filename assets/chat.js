@@ -266,25 +266,36 @@
 
     try {
       await db.collection(K.messages).add({
-        uid: ZG.uidAl(user), display_name: myName, body: v,
-        likes: 0, liked_by: [],
+        uid: ZG.uidAl(user),
+        display_name: myName,
+        body: v,
+        likes: 0,
+        liked_by: [],
         created_at: ZG.F.serverTimestamp()
       });
-      // puan: günde ilk 30 mesaj +5
-      await puanSohbet();
     } catch(err){
-      ZG.toast("Mesaj gönderilemedi: " + err.message, "bad");
+      // mesaj gerçekten yazılamadı: kullanıcıya söyle ve kutuyu geri doldur
+      inp.value = v;
+      var neden = (err && err.code) ? err.code : ((err && err.message) || "bilinmeyen hata");
+      ZG.toast("Mesaj gönderilemedi (" + neden + ")", "bad");
+      addMsg(null, "Mesajın gönderilmedi: " + neden, "sys");
+      return;
     }
+
+    // puan işlemi: ayrı ve sessiz, mesaj gönderimini etkilemez
+    try { await puanSohbet(); } catch(e){}
   });
 
   async function puanSohbet(){
     if (!user || !profil) return;
+    var uid = ZG.uidAl(user);
+    if (!uid) return;
     try {
       var bugun = new Date().toISOString().slice(0,10);
-      var ref = db.collection(K.profiles).doc(ZG.uidAl(user));
+      var ref = db.collection(K.profiles).doc(uid);
       var d = await ref.get();
       if (!d.exists) return;
-      var p = d.data();
+      var p = d.data() || {};
       var sayac = (p.chat_day === bugun) ? (p.chat_count || 0) : 0;
       sayac++;
       var guncel = { chat_day: bugun, chat_count: sayac };
@@ -293,7 +304,9 @@
         profil.loyalty = (profil.loyalty || 0) + 5;
       }
       await ref.update(guncel);
-    } catch(e){}
+    } catch(e){
+      // puan güncellenemezse sohbeti engelleme
+    }
   }
 
   document.addEventListener("keydown", function(e){
