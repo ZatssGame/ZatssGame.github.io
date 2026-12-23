@@ -91,6 +91,15 @@
   #sendBtn{padding:12px 20px;border-radius:11px;border:0;background:linear-gradient(135deg,var(--accent),#4231d4);
     color:#fff;font:inherit;font-weight:700;font-size:.85rem;cursor:pointer;box-shadow:0 10px 26px var(--glow)}
   #sendBtn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  /* sayfa sabit kalsin, yalnizca mesaj listesi kaysin */
+  html,body{height:100%;overflow:hidden}
+  .wrap{height:calc(100vh - 76px);display:flex;flex-direction:column}
+  #layout{flex:1;min-height:0}
+  #chatBox{min-height:0}
+  @media(max-width:1000px){
+    html,body{overflow:auto}
+    .wrap{height:auto}
+  }
 </style>
 </head>
 <body>

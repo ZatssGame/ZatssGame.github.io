@@ -30,12 +30,23 @@
 
   /* ---------- yardımcılar ---------- */
   var msgs = $("msgs");
+
+  // Yalnızca mesaj listesini kaydırır; sayfa yerinde kalır.
+  // Kullanıcı yukarıda eski mesajları okuyorsa aşağı çekmez.
+  var enAlt = true;
+  msgs.addEventListener("scroll", function(){
+    enAlt = (msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight) < 60;
+  });
+  function kaydir(){
+    if (!enAlt) return;
+    msgs.scrollTop = msgs.scrollHeight;
+  }
   function addMsg(who, body, cls, color, meta){
     var d = document.createElement("div");
     d.className = "msg" + (cls ? " " + cls : "");
     if (cls === "sys"){
       d.textContent = body;
-      msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; return;
+      msgs.appendChild(d); kaydir(); return;
     }
 
     var m = meta || {};
@@ -56,7 +67,7 @@
           '♥ '+liked+'</span></div>' : '')+
       '</div>';
     msgs.appendChild(d);
-    msgs.scrollTop = msgs.scrollHeight;
+    kaydir();
   }
 
   /* kalbe tıklama */
