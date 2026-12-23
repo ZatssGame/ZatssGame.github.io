@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZatssNetwork — Oyun Ağı ve Stüdyo</title>
+<meta name="description" content="ZatssNetwork: el yapımı tarayıcı oyunları, haftalık ve aylık sıralamalar, oyuncu forumu ve üyelere özel canlı sohbet odası.">
+<link rel="icon" href="assets/logo.jpg"><rect width='64' height='64' rx='14' fill='%236d5cff'/><text x='32' y='45' font-size='38' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>Z</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <a class="logo" href="index.html"><img class="mark logoimg" src="assets/logo.jpg" alt="ZatssNetwork logosu"><span class="brandname">ZatssNetwork</span></a>
+  <div class="links">
+    <a href="index.html" class="on">Anasayfa</a>
+    <a href="#news">Haberler</a>
+    <a href="#games">Oyunlar</a>
+    <a href="#ranks">Sıralamalar</a>
+    <a href="chat.html">Sohbet</a>
+    <a href="profile.html">Profilim</a>
+  </div>
+  <div class="right">
+    <a class="chip" id="userChip" href="profile.html" style="display:none;text-decoration:none"><span id="chipAv"></span><span>Üye: <b id="chipName">—</b></span></a>
+    <button class="tbtn" data-theme-icon onclick="ZG.toggleTheme()" aria-label="Tema değiştir">☾</button>
+    <button class="tbtn primary" id="authBtn">Giriş Yap</button>
+    <button class="tbtn" id="burger" aria-label="Menü">☰</button>
+  </div>
+</nav>
+
+<div id="duyuruBar" style="display:none;background:linear-gradient(90deg,var(--accent),#4231d4);color:#fff;font-size:.82rem;font-weight:700;text-align:center;padding:9px 16px;position:relative;z-index:30"></div>
+
+<header class="hero">
+  <div class="hero-top">
+    <div>
+      <p class="eyebrow">ZatssNetwork · Oyun ağı ve stüdyo</p>
+      <h1 data-zg="anasayfa_baslik">Oyna, tırman, zirveye çık.</h1>
+      <p class="lede" data-zg="anasayfa_aciklama">El yapımı tarayıcı oyunları, haftalık sıralamalar ve üyelere özel canlı sohbet odası.</p>
+    </div>
+    <div class="actions">
+      <a class="btn primary" href="#games">Oyunları Keşfet</a>
+      <a class="btn discord" data-zg-discord href="https://discord.gg/VfzpZtW" target="_blank" rel="noopener">Discord'a Katıl</a>
+    </div>
+  </div>
+  <div class="hero-art">
+    <img src="assets/hero.jpg" alt="Ormanın ortasında kum torbalarıyla çevrili bir sığınak ve ona yaklaşan zombi sürüsü">
+    <div class="hero-copy">
+      <div>
+        <p class="eyebrow" style="color:#a8c47a;margin-bottom:8px">Şimdi oynanabilir</p>
+        <h1 data-zg="one_cikan_baslik">Son Kale: Zombi Savunma</h1>
+        <p class="lede" data-zg="one_cikan_aciklama">Ormanın ortasında bir sığınak. Dalgalar halinde gelen sürüyü durdur, savunmanı kur, ayakta kal.</p>
+      </div>
+      <a class="btn primary" href="oyun/son-kale.html">Hemen Oyna →</a>
+    </div>
+  </div>
+</header>
+
+<section class="band tight">
+  <div class="stats">
+    <div class="stat"><b id="sPlayers">—</b><span>Kayıtlı oyuncu</span></div>
+    <div class="stat"><b id="sGames">1</b><span>Yayında oyun</span></div>
+    <div class="stat"><b id="sRuns">—</b><span>Kayıtlı tur</span></div>
+    <div class="stat"><b id="sTime">—</b><span>Toplam oyun süresi</span></div>
+  </div>
+</section>
+
+<section class="band" id="news">
+  <div class="sec-head">
+    <div>
+      <p class="eyebrow">Anasayfa</p>
+      <h2>Haberler ve Gündem</h2>
+    </div>
+  </div>
+  <div class="news-grid" id="newsGrid">
+    <article class="post big"><div class="in"><p class="muted">Haberler yükleniyor…</p></div></article>
+  </div>
+</section>
+
+<section class="band" id="games">
+  <div class="sec-head">
+    <div>
+      <p class="eyebrow">Kütüphane</p>
+      <h2>Oyunlar</h2>
+    </div>
+  </div>
+  <div class="games" id="gameGrid"></div>
+</section>
+
+<section class="band" id="ranks">
+  <div class="sec-head">
+    <div>
+      <p class="eyebrow">Rekabet</p>
+      <h2>Sıralamalar</h2>
+    </div>
+  </div>
+  <div class="lb-wrap">
+    <div class="lb-head">
+      <div class="seg" role="group" aria-label="Sıralama dönemi">
+        <button data-period="week" aria-pressed="true">Haftalık</button>
+        <button data-period="month" aria-pressed="false">Aylık</button>
+        <button data-period="all" aria-pressed="false">Tüm Zamanlar</button>
+      </div>
+      <span class="when" id="lbWhen">—</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Oyuncu</th><th>Oyun</th><th class="num">Skor</th><th class="num">Süre</th><th class="num">Tarih</th></tr></thead>
+        <tbody id="lbBody"><tr><td colspan="6" class="muted" style="padding:20px">Sıralama yükleniyor…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <p class="note" id="lbNote">Süre sütunu oyunda geçirilen zamanı gösterir. Haftalık ve aylık sekmeler o dönemde oynanan süreyi toplar.</p>
+</section>
+
+<section class="band" id="chatCta">
+  <div class="cta">
+    <div>
+      <p class="eyebrow">Üyelere özel</p>
+      <h2>Canlı Sohbet Odası</h2>
+      <p class="lede" style="margin-top:10px">Kayıt ol, aynı alanda diğer oyuncularla buluş ve WASD ile gezinerek konuş. Yakınındakiler duyar, uzaktakiler duymaz — oyun içi bir karargâh gibi.</p>
+      <div class="actions">
+        <a class="btn primary" href="chat.html">Sohbet Odasına Git</a>
+        <a class="btn" href="giris.html">Kayıt Ol</a>
+      </div>
+    </div>
+    <ul class="perks">
+      <li><b>WASD</b> ile serbest gezinme</li>
+      <li><b>Yakınlık</b> sohbeti: sadece yanındakiler duyar</li>
+      <li>Kayıtlı üyelere özel, istediğin an çık</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band">
+  <div class="community">
+    <div>
+      <p class="eyebrow">Topluluk</p>
+      <h2>Discord'da buluşuyoruz</h2>
+      <p class="lede" style="margin-top:10px">Turnuvalar, güncelleme duyuruları ve oyun testleri sunucuda. Katıl, fikrini söyle, oyunun gidişatını birlikte belirleyelim.</p>
+    </div>
+    <a class="btn discord" data-zg-discord href="https://discord.gg/VfzpZtW" target="_blank" rel="noopener">Sunucuya Katıl →</a>
+  </div>
+</section>
+
+<footer class="foot">
+  <div>
+    <b style="color:var(--text)">ZatssNetwork</b>
+    <div style="margin-top:8px"><span data-zg="alt_bilgi">Oyun ağı ve stüdyo · Türkiye</span></div>
+  </div>
+  <div>
+    <a href="#news">Haberler</a><a href="#games">Oyunlar</a><a href="#ranks">Sıralamalar</a>
+    <a href="chat.html">Sohbet</a>
+    <a href="profile.html">Profilim</a>
+    <a data-zg-discord href="https://discord.gg/VfzpZtW" target="_blank" rel="noopener">Discord</a>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/home.js"></script>
+</body>
+</html>

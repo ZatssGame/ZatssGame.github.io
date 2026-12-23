@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Oyuncu Forumu — ZatssNetwork</title>
+<link rel="icon" href="assets/logo.jpg"><rect width='64' height='64' rx='14' fill='%236d5cff'/><text x='32' y='45' font-size='38' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>Z</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .forum-wrap{max-width:1000px;margin:0 auto;padding:clamp(18px,3vw,34px) clamp(16px,4vw,48px);position:relative;z-index:1}
+  .thread{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:16px 18px;
+    margin-bottom:10px;display:flex;gap:14px;align-items:flex-start;cursor:pointer;transition:.16s}
+  .thread:hover{border-color:var(--accent);background:var(--surface-2)}
+  .thread .main{flex:1;min-width:0}
+  .thread h3{margin:0 0 5px;font-size:1rem}
+  .thread .meta{font-size:.72rem;color:var(--muted);display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  .thread .cat{padding:3px 9px;border-radius:999px;background:var(--chip);font-size:.64rem;font-weight:700;
+    text-transform:uppercase;letter-spacing:.7px}
+  .thread .pin{color:var(--accent);font-size:.68rem;font-weight:800}
+  .thread .cnt{flex:0 0 auto;text-align:center;min-width:56px}
+  .thread .cnt b{display:block;font-size:1.1rem}
+  .thread .cnt span{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+  .newbox{border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:clamp(18px,2.5vw,24px);margin-bottom:22px}
+  .newbox h2{font-size:1.05rem;margin-bottom:4px}
+  .newbox .desc{color:var(--muted);font-size:.8rem;line-height:1.6;margin:0 0 15px}
+  .field{display:block;margin-bottom:12px}
+  .field span{display:block;font-size:.68rem;color:var(--muted);margin-bottom:5px;font-weight:700;
+    text-transform:uppercase;letter-spacing:1px}
+  .field input,.field select,.field textarea{width:100%;padding:11px 13px;border-radius:9px;
+    border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:.87rem}
+  .field textarea{min-height:120px;resize:vertical;line-height:1.55}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--accent)}
+  .filter{display:flex;gap:5px;margin-bottom:16px;background:var(--chip);padding:5px;border-radius:11px;
+    overflow-x:auto}
+  .filter button{padding:8px 14px;border-radius:8px;border:0;background:transparent;color:var(--muted);
+    font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap}
+  .filter button[aria-pressed="true"]{background:var(--accent);color:var(--accent-contrast)}
+  .lock-note{border:1px solid var(--border);border-radius:12px;background:var(--chip);padding:14px;
+    font-size:.82rem;color:var(--muted);text-align:center;margin-top:14px}
+</style>
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <a class="logo" href="index.html"><img class="mark logoimg" src="assets/logo.jpg" alt="ZatssNetwork logosu"><span class="brandname">ZatssNetwork</span></a>
+  <div class="links">
+    <a href="index.html">Anasayfa</a>
+    <a href="index.html#games">Oyunlar</a>
+    <a href="forum.html" class="on">Forum</a>
+    <a href="chat.html">Sohbet</a>
+    <a href="profile.html">Profilim</a>
+  </div>
+  <div class="right">
+    <a class="chip" id="userChip" href="profile.html" style="display:none;text-decoration:none"><span id="chipAv"></span><span>Üye: <b id="chipName">—</b></span></a>
+    <button class="tbtn" data-theme-icon onclick="ZG.toggleTheme()" aria-label="Tema değiştir">☾</button>
+    <button class="tbtn primary" id="authBtn">Giriş Yap</button>
+  </div>
+</nav>
+
+<div class="forum-wrap">
+  <p class="eyebrow">Topluluk</p>
+  <h1 style="font-size:clamp(1.6rem,3.6vw,2.3rem)">Oyuncu Forumu</h1>
+  <p class="lede">Konu aç, soru sor, stratejini paylaş. Okumak için üyelik gerekmez; yazmak için giriş yapman yeterli. Uygunsuz bir mesaj görürsen <b>sağ tık</b> ile şikâyet edebilirsin.</p>
+
+  <!-- YENİ KONU -->
+  <div class="newbox" id="newBox" style="margin-top:24px;display:none">
+    <h2>Yeni konu aç</h2>
+    <p class="desc">Başlık kısa ve net olsun; içerikte ne anlatmak istediğini yaz.</p>
+    <div class="msg form-msg" id="newMsg"></div>
+    <label class="field"><span>Başlık</span><input id="tTitle" maxlength="140" placeholder="Konu başlığı"></label>
+    <label class="field"><span>Kategori</span>
+      <select id="tCat">
+        <option>Genel</option><option>Strateji</option><option>Hata bildirimi</option>
+        <option>Öneri</option><option>Turnuva</option>
+      </select></label>
+    <label class="field"><span>İçerik</span><textarea id="tBody" maxlength="5000" placeholder="Ne anlatmak istiyorsun?"></textarea></label>
+    <button class="btn primary" id="tAdd">Konuyu Aç</button>
+  </div>
+
+  <div class="lock-note" id="loginNote" style="margin-top:24px">
+    Konu açmak için <a href="giris.html?don=forum.html" style="color:var(--accent);font-weight:700">giriş yap</a>.
+  </div>
+
+  <div class="filter" role="group" aria-label="Kategori" style="margin-top:22px">
+    <button data-cat="all" aria-pressed="true">Tümü</button>
+    <button data-cat="Genel" aria-pressed="false">Genel</button>
+    <button data-cat="Strateji" aria-pressed="false">Strateji</button>
+    <button data-cat="Hata bildirimi" aria-pressed="false">Hata bildirimi</button>
+    <button data-cat="Öneri" aria-pressed="false">Öneri</button>
+    <button data-cat="Turnuva" aria-pressed="false">Turnuva</button>
+  </div>
+
+  <div id="threadList"><p class="muted">Konular yükleniyor…</p></div>
+</div>
+
+<footer class="foot">
+  <div><b style="color:var(--text)">ZatssNetwork</b><div style="margin-top:8px">Topluluk forumu</div></div>
+  <div><a href="index.html">Anasayfa</a><a href="chat.html">Sohbet</a>
+    <a href="profile.html">Profilim</a>
+    <a data-zg-discord href="https://discord.gg/VfzpZtW" target="_blank" rel="noopener">Discord</a></div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/forum.js"></script>
+</body>
+</html>

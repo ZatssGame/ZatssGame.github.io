@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Giriş Yap — ZatssNetwork</title>
+<link rel="icon" href="assets/logo.jpg"><rect width='64' height='64' rx='14' fill='%236d5cff'/><text x='32' y='45' font-size='38' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>Z</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <a class="logo" href="index.html"><img class="mark logoimg" src="assets/logo.jpg" alt="ZatssNetwork logosu"><span class="brandname">ZatssNetwork</span></a>
+  <div class="links">
+    <a href="index.html">Anasayfa</a>
+    <a href="index.html#games">Oyunlar</a>
+    <a href="index.html#ranks">Sıralamalar</a>
+    <a href="chat.html">Sohbet</a>
+    <a href="profile.html">Profilim</a>
+  </div>
+  <div class="right">
+    <button class="tbtn" data-theme-icon onclick="ZG.toggleTheme()" aria-label="Tema değiştir">☾</button>
+  </div>
+</nav>
+
+<div class="auth-wrap">
+  <div class="card-form">
+    <div class="tabs-line" role="group" aria-label="Giriş veya kayıt">
+      <button id="tabLogin" aria-pressed="true">Giriş Yap</button>
+      <button id="tabRegister" aria-pressed="false">Kayıt Ol</button>
+    </div>
+
+    <!-- GİRİŞ -->
+    <div id="paneLogin">
+      <h1>Tekrar hoş geldin</h1>
+      <p class="sub">Hesabına gir; skorların ve sıralamadaki yerin seni bekliyor.</p>
+      <div class="form-msg" id="msgLogin"></div>
+      <label class="field"><span>E-posta</span><input type="email" id="loginMail" placeholder="ornek@mail.com" autocomplete="email"></label>
+      <label class="field"><span>Şifre</span><input type="password" id="loginPw" placeholder="••••••••" autocomplete="current-password"></label>
+      <button class="btn primary" id="doLogin" style="width:100%;justify-content:center">Giriş Yap</button>
+      <div class="auth-alt"><a href="#" id="forgotLink">Şifremi unuttum</a></div>
+    </div>
+
+    <!-- KAYIT -->
+    <div id="paneRegister" style="display:none">
+      <h1>Hesap oluştur</h1>
+      <p class="sub">Ücretsiz kayıt ol; skorlarını kaydet, sıralamaya gir ve canlı sohbet odasına katıl.</p>
+      <div class="form-msg" id="msgRegister"></div>
+      <label class="field"><span>Görünen ad</span><input type="text" id="regName" maxlength="20" placeholder="Oyunlarda görünecek ad" autocomplete="nickname"></label>
+      <label class="field"><span>E-posta</span><input type="email" id="regMail" placeholder="ornek@mail.com" autocomplete="email"></label>
+      <label class="field"><span>Şifre</span><input type="password" id="regPw" placeholder="En az 6 karakter" autocomplete="new-password"></label>
+      <button class="btn primary" id="doRegister" style="width:100%;justify-content:center">Kayıt Ol</button>
+      <div class="auth-alt">Kayıt olarak <a href="index.html">topluluk kurallarını</a> kabul etmiş olursun.</div>
+    </div>
+
+    <!-- ŞİFRE SIFIRLAMA -->
+    <div id="paneForgot" style="display:none">
+      <h1>Şifreni sıfırla</h1>
+      <p class="sub">E-posta adresini yaz, sıfırlama bağlantısını gönderelim.</p>
+      <div class="form-msg" id="msgForgot"></div>
+      <label class="field"><span>E-posta</span><input type="email" id="forgotMail" placeholder="ornek@mail.com" autocomplete="email"></label>
+      <button class="btn primary" id="doForgot" style="width:100%;justify-content:center">Sıfırlama Bağlantısı Gönder</button>
+      <div class="auth-alt"><a href="#" id="backToLogin">← Girişe dön</a></div>
+    </div>
+
+    <div class="note" id="setupNote" style="display:none"></div>
+  </div>
+</div>
+
+<footer class="foot">
+  <div><b style="color:var(--text)">ZatssNetwork</b><div style="margin-top:8px">Oyun ağı ve stüdyo · Türkiye</div></div>
+  <div><a href="index.html">Anasayfa</a><a href="chat.html">Sohbet</a>
+    <a href="profile.html">Profilim</a></div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/auth.js"></script>
+</body>
+</html>

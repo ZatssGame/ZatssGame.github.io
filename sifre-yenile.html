@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yeni Şifre — ZatssNetwork</title>
+<link rel="icon" href="assets/logo.jpg"><rect width='64' height='64' rx='14' fill='%236d5cff'/><text x='32' y='45' font-size='38' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>Z</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav class="nav">
+  <a class="logo" href="index.html"><img class="mark logoimg" src="assets/logo.jpg" alt="ZatssNetwork logosu"><span class="brandname">ZatssNetwork</span></a>
+  <div class="right"><button class="tbtn" data-theme-icon onclick="ZG.toggleTheme()" aria-label="Tema değiştir">☾</button></div>
+</nav>
+
+<div class="auth-wrap">
+  <div class="card-form">
+    <h1>Yeni şifre belirle</h1>
+    <p class="sub">Sıfırlama bağlantısıyla geldin. Hesabın için yeni bir şifre yaz.</p>
+    <div class="form-msg" id="msg"></div>
+    <label class="field"><span>Yeni şifre</span><input type="password" id="newPw" placeholder="En az 6 karakter" autocomplete="new-password"></label>
+    <label class="field"><span>Yeni şifre (tekrar)</span><input type="password" id="newPw2" placeholder="Aynı şifreyi tekrar yaz" autocomplete="new-password"></label>
+    <button class="btn primary" id="doSave" style="width:100%;justify-content:center">Şifreyi Güncelle</button>
+    <div class="auth-alt"><a href="giris.html">← Giriş sayfasına dön</a></div>
+  </div>
+</div>
+
+<footer class="foot">
+  <div><b style="color:var(--text)">ZatssNetwork</b><div style="margin-top:8px">Oyun ağı ve stüdyo · Türkiye</div></div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(async function(){
+  "use strict";
+  ZG.setTheme(ZG.currentTheme());
+  var msg = document.getElementById("msg");
+  function show(t, tone){ msg.className = "form-msg show " + (tone||"info"); msg.textContent = t; }
+
+  var db = ZG.initFirebase();
+  if (!db){ show("Sunucu bağlantısı kurulamadı.", "bad"); return; }
+
+  // Firebase, sifirlama baglantisindaki kodu adres satirindan okur
+  var kod = new URLSearchParams(location.search).get("oobCode");
+  var mod = new URLSearchParams(location.search).get("mode");
+
+  if (!kod && !mod){
+    show("Bağlantı eksik veya süresi dolmuş. Giriş sayfasından yeniden sıfırlama isteyebilirsin.", "bad");
+    document.getElementById("doSave").disabled = true;
+    return;
+  }
+
+  // kodu dogrula, hesabi goster
+  try {
+    var mail = await ZG.auth.verifyPasswordResetCode(kod);
+    show("Hesap: " + mail, "ok");
+  } catch(e){
+    show("Bağlantı geçersiz veya süresi dolmuş. Giriş sayfasından yeniden sıfırlama isteyebilirsin.", "bad");
+    document.getElementById("doSave").disabled = true;
+    return;
+  }
+
+  document.getElementById("doSave").onclick = async function(){
+    var a = document.getElementById("newPw").value;
+    var b = document.getElementById("newPw2").value;
+    if (a.length < 6){ show("Şifre en az 6 karakter olmalı.", "bad"); return; }
+    if (a !== b){ show("İki şifre birbiriyle aynı değil.", "bad"); return; }
+    var btn = document.getElementById("doSave");
+    btn.disabled = true; btn.textContent = "Güncelleniyor…";
+    try {
+      await ZG.auth.confirmPasswordReset(kod, a);
+      show("Şifren güncellendi. Ana sayfaya yönlendiriliyorsun…", "ok");
+      setTimeout(function(){ location.href = "index.html"; }, 1400);
+    } catch(e){
+      btn.disabled = false; btn.textContent = "Şifreyi Güncelle";
+      show("Güncellenemedi: " + e.message, "bad");
+    }
+  };
+})();
+</script>
+</body>
+</html>

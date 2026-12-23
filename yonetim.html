@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yönetim Paneli — ZatssNetwork</title>
+<link rel="icon" href="assets/logo.jpg"><rect width='64' height='64' rx='14' fill='%236d5cff'/><text x='32' y='45' font-size='38' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>Z</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .admin-wrap{max-width:1100px;margin:0 auto;padding:clamp(18px,3vw,34px) clamp(16px,4vw,48px);position:relative;z-index:1}
+  .panel{border:1px solid var(--border);border-radius:16px;background:var(--surface);
+    padding:clamp(18px,2.5vw,26px);margin-bottom:18px}
+  .panel h2{font-size:1.1rem;margin-bottom:4px}
+  .panel .desc{color:var(--muted);font-size:.82rem;line-height:1.6;margin:0 0 16px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:700px){.row2{grid-template-columns:1fr}}
+  .field{display:block;margin-bottom:12px}
+  .field span{display:block;font-size:.68rem;color:var(--muted);margin-bottom:5px;font-weight:700;
+    text-transform:uppercase;letter-spacing:1px}
+  .field input,.field select,.field textarea{width:100%;padding:11px 13px;border-radius:9px;
+    border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:.86rem}
+  .field textarea{min-height:120px;resize:vertical;line-height:1.55}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--accent)}
+  .tabs-line{display:flex;gap:5px;margin-bottom:20px;background:var(--chip);padding:5px;border-radius:11px;
+    overflow-x:auto}
+  .tabs-line button{padding:9px 15px;border-radius:8px;border:0;background:transparent;color:var(--muted);
+    font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap}
+  .tabs-line button[aria-pressed="true"]{background:var(--accent);color:var(--accent-contrast)}
+  .list-item{display:flex;align-items:flex-start;gap:12px;padding:13px 0;border-bottom:1px solid var(--border)}
+  .list-item:last-child{border-bottom:0}
+  .list-item .grow{flex:1;min-width:0}
+  .list-item b{display:block;font-size:.88rem;margin-bottom:3px}
+  .list-item .sm{font-size:.74rem;color:var(--muted);line-height:1.5;word-break:break-word}
+  .del{padding:6px 11px;border-radius:8px;border:1px solid #5a2a26;background:transparent;color:#e08a83;
+    font:inherit;font-size:.72rem;font-weight:700;cursor:pointer;flex:0 0 auto}
+  .del:hover{background:#2a1512}
+  .msg{margin:0 0 14px;padding:11px 13px;border-radius:10px;font-size:.8rem;line-height:1.55;display:none}
+  .msg.show{display:block}
+  .msg.ok{background:rgba(62,207,142,.1);border:1px solid rgba(62,207,142,.4);color:#6ee0a8}
+  .msg.bad{background:rgba(224,85,77,.1);border:1px solid rgba(224,85,77,.4);color:#f08a83}
+  .stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+  .stat-box{border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:15px 17px}
+  .stat-box b{display:block;font-size:1.35rem}
+  .stat-box span{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  #gateDeny{display:none;border:1px solid #5a2a26;border-radius:16px;padding:26px;background:var(--surface);
+    text-align:center}
+</style>
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <a class="logo" href="index.html"><img class="mark logoimg" src="assets/logo.jpg" alt="ZatssNetwork logosu"><span class="brandname">ZatssNetwork</span></a>
+  <div class="links">
+    <a href="index.html">Anasayfa</a>
+    <a href="forum.html">Forum</a>
+    <a href="chat.html">Sohbet</a>
+    <a href="profile.html">Profilim</a>
+    <a href="yonetim.html" class="on">Yönetim</a>
+  </div>
+  <div class="right">
+    <a class="chip" id="userChip" href="profile.html" style="display:none;text-decoration:none"><span id="chipAv"></span><span>Üye: <b id="chipName">—</b></span></a>
+    <button class="tbtn" data-theme-icon onclick="ZG.toggleTheme()" aria-label="Tema değiştir">☾</button>
+    <button class="tbtn primary" id="authBtn">Giriş Yap</button>
+  </div>
+</nav>
+
+<div class="admin-wrap" id="adminWrap" style="display:none">
+
+  <p class="eyebrow">Denetim</p>
+  <h1 style="font-size:clamp(1.6rem,3.4vw,2.2rem)">Yönetim Paneli <span id="roleBadge" style="font-size:.7rem;vertical-align:middle;padding:4px 11px;border-radius:999px;border:1px solid var(--border);color:var(--accent);font-weight:800;letter-spacing:1px">—</span></h1>
+  <p class="lede">Buradan yaptığın her değişiklik anında veritabanına yazılır ve sitede görünür.</p>
+
+  <div class="stat-row" id="statRow" style="margin-top:22px"></div>
+
+  <div class="tabs-line" role="group" aria-label="Yönetim bölümü">
+    <button data-pane="news" aria-pressed="true">Haberler</button>
+    <button data-pane="games" aria-pressed="false">Oyunlar</button>
+    <button data-pane="forum" aria-pressed="false">Forum</button>
+    <button data-pane="users" aria-pressed="false">Üyeler</button>
+    <button data-pane="mod" aria-pressed="false">Moderasyon</button>
+    <button data-pane="settings" aria-pressed="false">Ayarlar</button>
+    <button data-pane="members" aria-pressed="false">Üye Yönetimi</button>
+    <button data-pane="scores" aria-pressed="false">Skorlar</button>
+  </div>
+
+  <div class="msg" id="msg"></div>
+
+  <!-- HABERLER -->
+  <section class="panel" id="pane-news">
+    <h2>Haber ekle</h2>
+    <p class="desc">Anasayfadaki "Haberler ve Gündem" bölümünde en üstte görünür.</p>
+    <label class="field"><span>Başlık</span><input id="nTitle" maxlength="160" placeholder="Haber başlığı"></label>
+    <div class="row2">
+      <label class="field"><span>Etiket</span>
+        <select id="nTag">
+          <option>Duyuru</option><option>Güncelleme</option><option>Etkinlik</option>
+          <option>Topluluk</option><option>Haber</option>
+        </select></label>
+      <label class="field"><span>Öne çıkar</span>
+        <select id="nPinned"><option value="false">Hayır</option><option value="true">Evet</option></select></label>
+    </div>
+    <label class="field"><span>İçerik</span><textarea id="nBody" maxlength="2000" placeholder="Haber metni..."></textarea></label>
+    <button class="btn primary" id="nAdd">Haberi Yayınla</button>
+
+    <h2 style="margin-top:28px">Yayındaki haberler</h2>
+    <div id="newsList"></div>
+  </section>
+
+  <!-- OYUNLAR -->
+  <section class="panel" id="pane-games" style="display:none">
+    <h2>Oyun ekle veya düzenle</h2>
+    <p class="desc">Aynı kısa adı (slug) kullanırsan var olan oyunu günceller.</p>
+    <div class="row2">
+      <label class="field"><span>Kısa ad (slug)</span><input id="gSlug" placeholder="ornek: kule-hatti"></label>
+      <label class="field"><span>Görünen ad</span><input id="gTitle" placeholder="Kule Hattı"></label>
+    </div>
+    <label class="field"><span>Kısa açıklama</span><input id="gTag" maxlength="220" placeholder="Tek cümlelik tanıtım"></label>
+    <div class="row2">
+      <label class="field"><span>Durum</span>
+        <select id="gStatus"><option value="soon">Yakında</option><option value="playable">Oynanabilir</option></select></label>
+      <label class="field"><span>Etiket</span><input id="gBadge" maxlength="20" placeholder="Yeni / Yapımda"></label>
+    </div>
+    <div class="row2">
+      <label class="field"><span>Oyun adresi</span><input id="gUrl" placeholder="oyun/son-kale.html"></label>
+      <label class="field"><span>Sıra</span><input id="gOrder" type="number" value="100"></label>
+    </div>
+    <button class="btn primary" id="gSave">Kaydet</button>
+
+    <h2 style="margin-top:28px">Kayıtlı oyunlar</h2>
+    <div id="gamesList"></div>
+  </section>
+
+  <!-- FORUM -->
+  <section class="panel" id="pane-forum" style="display:none">
+    <h2>Forum konuları</h2>
+    <p class="desc">Konuları sabitleyebilir, kilitleyebilir veya silebilirsin.</p>
+    <div id="forumList"></div>
+  </section>
+
+  <!-- ÜYELER -->
+  <section class="panel" id="pane-users" style="display:none">
+    <h2>Kayıtlı üyeler</h2>
+    <p class="desc">Her üyenin yanında rütbesi ve puanı görünür. <b>+100</b> ve <b>−100</b> ile hızlı puan ekleyip düşebilirsin; istediğin değeri yazıp <b>Ayarla</b> ile puanı doğrudan sabitleyebilirsin — rütbe anında güncellenir. Süre seçip <b>Sustur</b> ile üyeyi sohbetten ve forumdan uzaklaştırabilir, <b>Kaldır</b> ile açabilirsin. Sunucu sahibiysen listeden <b>Moderatör</b> veya <b>Yönetici</b> seçip <b>Rol ver</b> ile yetki verebilirsin; rol düşürmek için iki kez basman gerekir.</p>
+    <div id="usersList"></div>
+  </section>
+
+  <!-- MODERASYON -->
+  <section class="panel" id="pane-mod" style="display:none">
+    <h2>Şikâyetler</h2>
+    <p class="desc">Üyelerin bildirdiği mesajlar. İncelendi olarak işaretleyebilir veya silebilirsin. Şikâyet edilen kişiyi susturmak için Üyeler sekmesini kullan.</p>
+
+    <h2 style="margin-top:28px">Yetki kademeleri</h2>
+    <p class="desc"><b>Sahip</b> her şeyi yapar ve rol verir. <b>Yönetici</b> haber, oyun, forum, üye, moderasyon ve skorlara erişir; rol veremez. <b>Moderatör</b> yalnızca forum, üyeler ve moderasyon bölümlerini görür. Rol dağıtımı Üyeler sekmesinden yapılır.</p>
+    <div id="reportList"></div>
+
+    <h2 style="margin-top:28px">Yasaklı kelimeler</h2>
+    <p class="desc">Bu kelimeler sohbette ve forumda engellenir. Yeni kelime eklemek için yazıp Ekle'ye bas.</p>
+    <label class="field"><span>Kelime ekle</span><input id="wInput" maxlength="40" placeholder="engellenecek kelime"></label>
+    <button class="btn primary" id="wAdd">Listeye Ekle</button>
+    <div id="wordList" style="margin-top:16px"></div>
+
+    <h2 style="margin-top:28px">İşlem geçmişi</h2>
+    <p class="desc">Kim kimi ne zaman susturdu, hangi işlem yapıldı.</p>
+    <div id="logList"></div>
+  </section>
+
+  <!-- AYARLAR -->
+  <section class="panel" id="pane-settings" style="display:none">
+    <h2>Site ayarları</h2>
+    <p class="desc">Buradan yaptığın değişiklik anında kaydedilir ve site birkaç saniye içinde yeni hâlini gösterir. Yalnızca sunucu sahibi ve yöneticiler erişebilir.</p>
+    <div id="settingsList"></div>
+    <button class="btn primary" id="ayarKaydet" style="margin-top:8px">Ayarları Kaydet</button>
+  </section>
+
+  <!-- ÜYE YÖNETİMİ (yalnızca sahip) -->
+  <section class="panel" id="pane-members" style="display:none">
+    <h2>Üye yönetimi</h2>
+    <p class="desc">Bu bölümü yalnızca sen, yani sunucu sahibi görebilir. Yöneticiler ve moderatörler bu sekmeyi hiç görmez. Buradan bir üyenin görünen adını değiştirebilir, şifresini sıfırlaması için bağlantı gönderebilir veya hesabını içerikleriyle birlikte silebilirsin.</p>
+    <p class="desc" style="border:1px solid var(--border);border-radius:10px;padding:11px 13px;background:var(--chip)">
+      <b>Şifreler hakkında:</b> Supabase şifreleri geri döndürülemez şekilde şifreler; hiç kimse bir üyenin şifresini okuyamaz veya doğrudan değiştiremez. Bunun yerine üyeye sıfırlama bağlantısı gönderilir, o kendi şifresini belirler. Hesap silme işlemi profil ve tüm içeriği temizler; giriş kaydının kendisi Supabase panelinden silinir.
+    </p>
+    <div id="memberList"></div>
+  </section>
+
+  <!-- SKORLAR -->
+  <section class="panel" id="pane-scores" style="display:none">
+    <h2>Son kaydedilen skorlar</h2>
+    <p class="desc">Hileli veya hatalı görünen kayıtları silebilirsin.</p>
+    <div id="scoresList"></div>
+  </section>
+</div>
+
+<div class="admin-wrap" id="gate">
+  <div id="gateDeny">
+    <h2 style="margin:0 0 8px">Yetkin yok</h2>
+    <p class="muted" style="margin:0 0 6px" id="gateMsg">Bu sayfayı görmek için yönetici yetkisi gerekiyor.</p>
+    <p class="muted" style="font-size:.8rem;margin:0 0 18px">Yönetici hesabınla giriş yapmalısın.</p>
+    <a class="btn primary" href="giris.html?don=yonetim.html">Giriş Yap</a>
+  </div>
+</div>
+
+<footer class="foot">
+  <div><b style="color:var(--text)">ZatssNetwork</b><div style="margin-top:8px">Yönetim paneli</div></div>
+  <div><a href="index.html">Siteye dön</a><a href="forum.html">Forum</a></div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/admin.js"></script>
+</body>
+</html>
