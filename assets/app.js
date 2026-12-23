@@ -123,13 +123,15 @@
     } catch(e){ return null; }
   };
 
-  /* Profil yoksa oluştur */
+  /* Profil yoksa oluştur. Var olanı döndürür, yoksa yazar.
+     Basarisiz olursa { hata: "..." } dondurur; cagiran taraf bilgilendirebilir. */
   ZG.profilOlustur = async function(u, ad){
-    if (!ZG.db || !u) return null;
+    if (!ZG.db || !u) return { hata: "Sunucu bağlantısı yok." };
     var uid = ZG.uidAl(u);
-    if (!uid) return null;
+    if (!uid) return { hata: "Kullanıcı kimliği okunamadı." };
     try {
-      var r = await ZG.db.collection(ZG.K.profiles).doc(uid).get();
+      var ref = ZG.db.collection(ZG.K.profiles).doc(uid);
+      var r = await ref.get();
       if (r.exists) return r.data();
       var kayit = {
         uid: uid,
@@ -144,9 +146,29 @@
         ban_reason: "",
         created_at: ZG.F.serverTimestamp()
       };
-      await ZG.db.collection(ZG.K.profiles).doc(uid).set(kayit);
+      await ref.set(kayit);
       return kayit;
-    } catch(e){ return null; }
+    } catch(e){
+      return { hata: (e && e.message) ? e.message : "Profil yazılamadı." };
+    }
+  };
+
+  /* Profil VAR MI diye bakar, yoksa olusturur. Her sayfa acilisinda cagrilir. */
+  ZG.profilHazirla = async function(u, ad){
+    if (!ZG.db) return null;
+    u = u || await ZG.bekle();
+    if (!u) return null;
+    var uid = ZG.uidAl(u);
+    if (!uid) return null;
+    try {
+      var ref = ZG.db.collection(ZG.K.profiles).doc(uid);
+      var r = await ref.get();
+      if (r.exists) return r.data();
+    } catch(e){
+      return null;
+    }
+    var sonuc = await ZG.profilOlustur(u, ad);
+    return (sonuc && sonuc.hata) ? null : sonuc;
   };
 
   /* ---------- biçimleme ---------- */
@@ -397,6 +419,22 @@
         created_at: ZG.F.serverTimestamp()
       });
     } catch(e){}
+  };
+
+
+  /* Sayfa açılışında bir kez çalışır: girişli kullanıcı varsa profilini garantiler.
+     Böylece hangi sayfa açılırsa açılsın eksik profil kendiliğinden oluşur. */
+  ZG.otomatikProfil = function(){
+    if (!ZG.db || !ZG.auth) return;
+    ZG.auth.onAuthStateChanged(async function(u){
+      if (!u) return;
+      var uid = ZG.uidAl(u);
+      if (!uid) return;
+      try {
+        var r = await ZG.db.collection(ZG.K.profiles).doc(uid).get();
+        if (!r.exists) await ZG.profilOlustur(u);
+      } catch(e){}
+    });
   };
 
   ZG.initCursorGlow();

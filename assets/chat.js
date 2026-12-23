@@ -33,24 +33,27 @@
   function addMsg(who, body, cls, color, meta){
     var d = document.createElement("div");
     d.className = "msg" + (cls ? " " + cls : "");
-    if (cls === "sys"){ d.textContent = body; msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; return; }
+    if (cls === "sys"){
+      d.textContent = body;
+      msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; return;
+    }
 
     var m = meta || {};
-    var av = ZG.avatarHtml({ display_name: who, avatar_url: m.avatar_url, avatar_preset: m.avatar_preset }, 30);
+    var av = ZG.avatarHtml({ display_name: who, avatar_url: m.avatar_url, avatar_preset: m.avatar_preset }, 34);
     var liked = m.likes || 0;
     var id = m.id || "";
 
     d.innerHTML =
-      '<div style="display:flex;gap:9px;align-items:flex-start">'+
-        '<div style="flex:0 0 auto">'+av+'</div>'+
-        '<div style="flex:1;min-width:0">'+
-          '<span class="who" style="color:'+(color||"var(--accent)")+'">'+ZG.escapeHtml(who)+'</span>'+
+      '<div style="flex:0 0 auto">'+av+'</div>'+
+      '<div class="balon">'+
+        '<div class="ust">'+
+          '<span class="who">'+ZG.escapeHtml(who)+'</span>'+
           (m.loyalty != null ? ZG.unvanHtml(m.loyalty, true) : '')+
           '<span class="when">'+(m.saat||"")+'</span>'+
-          '<div class="body">'+ZG.escapeHtml(body)+'</div>'+
-          (id ? '<div style="margin-top:5px"><span class="kalp" data-id="'+id+'" '+
-            (liked?'style="color:#e0554d"':'')+'>♥ '+liked+'</span></div>' : '')+
         '</div>'+
+        '<div class="body">'+ZG.escapeHtml(body)+'</div>'+
+        (id ? '<div class="alt"><span class="kalp'+(liked?' on':'')+'" data-id="'+id+'">'+
+          '♥ '+liked+'</span></div>' : '')+
       '</div>';
     msgs.appendChild(d);
     msgs.scrollTop = msgs.scrollHeight;
@@ -73,11 +76,11 @@
       if (benBegendim){
         await ref.update({ liked_by: ZG.F.arrayRemove(u.id), likes: ZG.F.increment(-1) });
         k.textContent = "♥ " + Math.max(0, parseInt((k.textContent.match(/\d+/)||[0])[0],10) - 1);
-        k.style.color = "";
+        k.classList.remove("on");
       } else {
         await ref.update({ liked_by: ZG.F.arrayUnion(u.id), likes: ZG.F.increment(1) });
         k.textContent = "♥ " + (parseInt((k.textContent.match(/\d+/)||[0])[0],10) + 1);
-        k.style.color = "#e0554d";
+        k.classList.add("on");
       }
     } catch(err){ ZG.toast("Beğeni kaydedilemedi.", "bad"); }
   });
@@ -393,6 +396,18 @@
       ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(0,0,240*sc,0,6.2832); ctx.fill();
       ctx.fillStyle = "#3a2a1c"; ctx.beginPath(); ctx.arc(0,0,26*sc,0,6.2832); ctx.fill();
       ctx.fillStyle = "#f0a848"; ctx.beginPath(); ctx.arc(0,0,14*sc,0,6.2832); ctx.fill();
+
+      // dekor: sandik ve variller
+      var dekor = [[-420,-380],[-330,-400],[430,340],[380,370],[-500,300],[520,-260]];
+      dekor.forEach(function(dk){
+        ctx.save(); ctx.translate(dk[0]*sc, dk[1]*sc);
+        ctx.fillStyle="rgba(0,0,0,.4)";
+        ctx.beginPath(); ctx.ellipse(2,4,16*sc*30,9*sc*30,0,0,6.2832); ctx.fill();
+        ctx.fillStyle="#5a4630";
+        ctx.fillRect(-12, -10, 24, 20);
+        ctx.strokeStyle="#7a6244"; ctx.lineWidth=2; ctx.strokeRect(-12,-10,24,20);
+        ctx.restore();
+      });
 
       for (var id3 in peers){
         var p3 = peers[id3];

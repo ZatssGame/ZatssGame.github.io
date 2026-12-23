@@ -2,81 +2,99 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ---- YARDIMCILAR ----
+    // Giris yapmis mi?
     function girisli() { return request.auth != null; }
 
+    // Profil belgesi var mi? (yoksa hata vermez, false doner)
+    function profilVar() {
+      return girisli() &&
+        exists(/databases/$(database)/documents/profiles/$(request.auth.uid));
+    }
+
+    // Profil verisi (yalnizca varsa cagrilir)
     function profil() {
       return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data;
     }
+
+    // Rol: profil yoksa 'user' say
     function rol() {
-      return girisli() && profil().role is string ? profil().role : 'user';
-    }
-    function kadro() {
-      return girisli() && rol() in ['owner','admin','mod'];
-    }
-    function yonetici() {
-      return girisli() && rol() in ['owner','admin'];
-    }
-    function sahip() {
-      return girisli() && rol() == 'owner';
-    }
-    function susturuldu() {
-      return girisli() && profil().banned_until is timestamp
-             && profil().banned_until > request.time;
+      return profilVar() && profil().role is string ? profil().role : 'user';
     }
 
-    // --- profiller ---
+    function kadro()   { return girisli() && rol() in ['owner','admin','mod']; }
+    function yonetici(){ return girisli() && rol() in ['owner','admin']; }
+    function sahip()   { return girisli() && rol() == 'owner'; }
+
+    // Susturulmus mu? (profil yoksa engel yok)
+    function susturuldu() {
+      return profilVar()
+        && profil().banned_until is timestamp
+        && profil().banned_until > request.time;
+    }
+
+    // Sahibi dogrula: uid alani giris yapanla ayni olmali
+    function kendi(uid) { return girisli() && request.resource.data.uid == uid; }
+
+    // ---- PROFILLER ----
     match /profiles/{uid} {
       allow read: if true;
-      allow create: if girisli() && request.auth.uid == uid
-                    && request.resource.data.role == 'user';
+      // kayit: yalnizca kendi belgesini olusturur, role 'user' olmali
+      allow create: if girisli()
+                    && request.auth.uid == uid
+                    && (!('role' in request.resource.data)
+                        || request.resource.data.role == 'user');
+      // kendi profilini duzenler (yetki alanlari haric), kadro herkesi
       allow update: if girisli() && (
-        (request.auth.uid == uid && !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(['role','banned_until','ban_reason','loyalty']))
+        (request.auth.uid == uid
+          && !request.resource.data.diff(resource.data)
+              .affectedKeys().hasAny(['role','banned_until','ban_reason','loyalty']))
         || kadro()
       );
       allow delete: if sahip();
     }
 
-    // --- haberler ---
+    // ---- ICERIK ----
     match /news/{id} {
       allow read: if true;
       allow write: if yonetici();
     }
 
-    // --- oyunlar ---
     match /games/{slug} {
       allow read: if true;
       allow write: if yonetici();
     }
 
-    // --- skorlar ---
+    // ---- SKORLAR ----
     match /scores/{id} {
       allow read: if true;
-      allow create: if girisli() && request.resource.data.uid == request.auth.uid
-                    && !susturuldu();
-      allow update: if yonetici();
-      allow delete: if yonetici();
+      allow create: if kendi(request.auth.uid) && !susturuldu();
+      allow update, delete: if yonetici();
     }
 
-    // --- sohbet mesajlari ---
+    // ---- SOHBET MESAJLARI ----
     match /chat_messages/{id} {
       allow read: if true;
-      allow create: if girisli() && request.resource.data.uid == request.auth.uid
+      // yazma: kendi adina, susturulmamis
+      allow create: if girisli()
+                    && request.resource.data.uid == request.auth.uid
                     && !susturuldu();
-      allow update: if girisli();      // kalp (beğeni) için
+      // kalp (begeni) icin guncelleme
+      allow update: if girisli();
       allow delete: if kadro();
     }
 
-    // --- sohbet konumlari ---
+    // ---- SOHBET KONUMLARI ----
     match /chat_presence/{uid} {
       allow read: if true;
       allow write: if girisli() && request.auth.uid == uid;
     }
 
-    // --- forum konulari ---
+    // ---- FORUM ----
     match /forum_threads/{id} {
       allow read: if true;
-      allow create: if girisli() && request.resource.data.uid == request.auth.uid
+      allow create: if girisli()
+                    && request.resource.data.uid == request.auth.uid
                     && !susturuldu();
       allow update: if girisli() && (
         (resource.data.uid == request.auth.uid
@@ -84,44 +102,43 @@ service cloud.firestore {
               .hasAny(['pinned','locked']))
         || kadro()
       );
-      allow delete: if girisli() && (resource.data.uid == request.auth.uid || kadro());
+      allow delete: if girisli()
+                    && (resource.data.uid == request.auth.uid || kadro());
     }
 
-    // --- forum cevaplari ---
     match /forum_replies/{id} {
       allow read: if true;
-      allow create: if girisli() && request.resource.data.uid == request.auth.uid
+      allow create: if girisli()
+                    && request.resource.data.uid == request.auth.uid
                     && !susturuldu();
       allow update: if girisli();
-      allow delete: if girisli() && (resource.data.uid == request.auth.uid || kadro());
+      allow delete: if girisli()
+                    && (resource.data.uid == request.auth.uid || kadro());
     }
 
-    // --- begeniler ---
     match /forum_likes/{id} {
       allow read: if true;
       allow write: if girisli();
     }
 
-    // --- sikayetler ---
+    // ---- MODERASYON ----
     match /reports/{id} {
       allow read: if yonetici();
       allow create: if girisli();
       allow update, delete: if yonetici();
     }
 
-    // --- yasakli kelimeler ---
     match /banned_words/{id} {
       allow read: if yonetici();
       allow write: if yonetici();
     }
 
-    // --- islem kaydi ---
     match /mod_log/{id} {
       allow read: if yonetici();
       allow create: if girisli();
     }
 
-    // --- site ayarlari ---
+    // ---- SITE AYARLARI ----
     match /site_settings/{id} {
       allow read: if true;
       allow write: if yonetici();

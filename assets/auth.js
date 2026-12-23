@@ -43,9 +43,10 @@
     return;
   }
 
-  // zaten girişliyse hedefe gönder
+  // zaten girişliyse profili garantile ve hedefe gönder
   var mevcut = await ZG.getUser();
   if (mevcut){
+    await ZG.profilHazirla(mevcut);
     var hedef0 = new URLSearchParams(location.search).get("don");
     show($("msgLogin"), "Zaten giriş yapmışsın (" + ZG.displayName(mevcut) + "). Yönlendiriliyorsun…", "ok");
     setTimeout(function(){ location.href = hedef0 || "index.html"; }, 1000);
@@ -65,9 +66,16 @@
     var btn = $("doLogin"); btn.disabled = true; btn.textContent = "Giriş yapılıyor…";
     try {
       await ZG.auth.signInWithEmailAndPassword(mail, pw);
-      // profili garanti altına al (eski hesap, profil kaydı yoksa)
+      // profili garanti altına al: yoksa oluştur
       var u = await ZG.getUser();
-      await ZG.profilOlustur(u);
+      var pr = await ZG.profilHazirla(u);
+      if (!pr){
+        // bir kez daha dene
+        await new Promise(function(r){ setTimeout(r, 500); });
+        pr = await ZG.profilHazirla(u);
+      }
+      // profil olmasa da giris devam etsin; sayfa acilisinda tekrar denenecek
+      show($("msgLogin"), "Giriş başarılı! Yönlendiriliyorsun…", "ok");
       show($("msgLogin"), "Giriş başarılı! Yönlendiriliyorsun…", "ok");
       setTimeout(function(){ location.href = hedef(); }, 600);
     } catch(e){
@@ -92,13 +100,26 @@
       var u = res.user;
       // görünen adı Firebase hesabına yaz
       try { await u.updateProfile({ displayName: ad }); } catch(e){}
-      // profil belgesini oluştur
-      await ZG.profilOlustur(u, ad);
+      // profil belgesini oluştur: 3 kez dene
+      var yeni = null, sonHata = "";
+      for (var deneme = 0; deneme < 3; deneme++){
+        yeni = await ZG.profilOlustur(u, ad);
+        if (yeni && !yeni.hata) break;
+        sonHata = (yeni && yeni.hata) || "bilinmeyen hata";
+        await new Promise(function(r){ setTimeout(r, 400); });
+      }
+      if (!yeni || yeni.hata){
+        show($("msgRegister"),
+          "Hesabın açıldı ama profil kaydın yazılamadı. Sebep: " + sonHata +
+          " — Giriş yapmayı dene, profil otomatik oluşturulacak.", "bad");
+        btn.disabled = false; btn.textContent = "Kayıt Ol";
+        return;
+      }
       // mod kaydı: yeni üye
       try {
         await ZG.db.collection(ZG.K.modLog).add({
           admin_id: "", admin_name: "sistem",
-          target_id: u.id, target_name: ad,
+          target_id: ZG.uidAl(u), target_name: ad,
           action: "uye_kaydi", detail: mail,
           created_at: ZG.F.serverTimestamp()
         });
