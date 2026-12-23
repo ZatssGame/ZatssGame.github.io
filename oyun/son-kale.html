@@ -2040,14 +2040,14 @@
       if(!u) return null;
       return ZG.profil(u).then(function(pr){
         return ZG.db.collection(ZG.K.scores).add({
-          uid:u.id,
+          uid:ZG.uidAl(u),
           display_name: (pr && pr.display_name) || ZG.displayName(u),
           game_slug:'son-kale', score:sc, wave:wv,
           duration_seconds:dur, created_at: ZG.F.serverTimestamp()
         });
       }).then(function(){
         ZG.toast('Skorun kaydedildi: '+sc,'good');
-        return ZG.db.collection(ZG.K.profiles).doc(u.id)
+        return ZG.db.collection(ZG.K.profiles).doc(ZG.uidAl(u))
           .update({ total_seconds: ZG.F.increment(dur) }).catch(function(){});
       });
     }).catch(function(err){ ZG.toast('Skor kaydedilemedi: '+err.message,'bad'); });
@@ -2057,7 +2057,8 @@
     if(o) push();
   });
   mo.observe(document.getElementById('wrap'),{childList:true,subtree:true});
-})();CTYPE html>
+})();</script>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
@@ -4085,9 +4086,9 @@
         renderWeaponDock();
         window.onload = function () { requestAnimationFrame(loop); };
     
-/* ===== ZatssGame site entegrasyonu ===== */
+/* ===== ZatssNetwork — skor kaydı (FIREBASE) ===== */
 (function(){
-  if(!window.ZG || !ZG.client) return;
+  if(!window.ZG || !ZG.ready) return;
   var sent=false, t0=Date.now();
   function push(){
     if(sent) return; sent=true;

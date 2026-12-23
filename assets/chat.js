@@ -31,6 +31,43 @@
   /* ---------- yardımcılar ---------- */
   var msgs = $("msgs");
 
+  /* ---------- 20 saniyede silinen mesajlar ---------- */
+  // Her mesaj, yazildigi andan itibaren 20 saniye gorunur; sonra
+  // hem listeden kalkar hem veritabanindan silinir.
+  var OMUR = 20000;   // 20 saniye
+
+  // Ekranda suresi dolan mesajlari kaldir
+  setInterval(function(){
+    var simdi = Date.now();
+    var kutular = msgs.querySelectorAll(".msg[data-bitis]");
+    for (var i = 0; i < kutular.length; i++){
+      var k = kutular[i];
+      var bitis = parseInt(k.getAttribute("data-bitis"), 10);
+      if (bitis && simdi >= bitis){
+        k.style.transition = "opacity .4s";
+        k.style.opacity = "0";
+        (function(el){ setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 420); })(k);
+      }
+    }
+  }, 1000);
+
+  // Veritabanindaki suresi dolmus mesajlari sil
+  async function eskiMesajlariSil(){
+    if (!joined) return;
+    try {
+      var sinir = new Date(Date.now() - OMUR);
+      var eski = await db.collection(K.messages)
+        .where("created_at", "<", sinir)
+        .limit(40).get();
+      if (eski.empty) return;
+      var isler = [];
+      eski.forEach(function(d){ isler.push(d.ref.delete().catch(function(){})); });
+      await Promise.all(isler);
+    } catch(e){}
+  }
+  setInterval(eskiMesajlariSil, 5000);
+
+
   // Yalnızca mesaj listesini kaydırır; sayfa yerinde kalır.
   // Kullanıcı yukarıda eski mesajları okuyorsa aşağı çekmez.
   var enAlt = true;
@@ -50,6 +87,9 @@
     }
 
     var m = meta || {};
+    // 20 saniye sonra silinecek: bitis damgasi
+    if (!m.baslangic) m.baslangic = Date.now();
+    d.setAttribute("data-bitis", String(m.baslangic + OMUR));
     var av = ZG.avatarHtml({ display_name: who, avatar_url: m.avatar_url, avatar_preset: m.avatar_preset }, 34);
     var liked = m.likes || 0;
     var id = m.id || "";
@@ -63,38 +103,11 @@
           '<span class="when">'+(m.saat||"")+'</span>'+
         '</div>'+
         '<div class="body">'+ZG.escapeHtml(body)+'</div>'+
-        (id ? '<div class="alt"><span class="kalp'+(liked?' on':'')+'" data-id="'+id+'">'+
-          '♥ '+liked+'</span></div>' : '')+
       '</div>';
     msgs.appendChild(d);
     kaydir();
   }
 
-  /* kalbe tıklama */
-  msgs.addEventListener("click", async function(e){
-    var k = e.target.closest(".kalp");
-    if (!k) return;
-    var id = k.getAttribute("data-id");
-    if (!id || !ZG.db) return;
-    var u = await ZG.getUser();
-    if (!u){ ZG.toast("Beğenmek için giriş yapmalısın.", "bad"); return; }
-    var ref = ZG.db.collection(K.messages).doc(id);
-    try {
-      var doc = await ref.get();
-      if (!doc.exists) return;
-      var beg = doc.data().liked_by || [];
-      var benBegendim = beg.indexOf(u.id) >= 0;
-      if (benBegendim){
-        await ref.update({ liked_by: ZG.F.arrayRemove(u.id), likes: ZG.F.increment(-1) });
-        k.textContent = "♥ " + Math.max(0, parseInt((k.textContent.match(/\d+/)||[0])[0],10) - 1);
-        k.classList.remove("on");
-      } else {
-        await ref.update({ liked_by: ZG.F.arrayUnion(u.id), likes: ZG.F.increment(1) });
-        k.textContent = "♥ " + (parseInt((k.textContent.match(/\d+/)||[0])[0],10) + 1);
-        k.classList.add("on");
-      }
-    } catch(err){ ZG.toast("Beğeni kaydedilemedi.", "bad"); }
-  });
 
   /* ---------- Firebase ---------- */
   var db = ZG.initFirebase();
@@ -178,7 +191,7 @@
 
     // son 40 mesaj
     try {
-      var son = await db.collection(K.messages).orderBy("created_at", "desc").limit(40).get();
+      var son = await db.collection(K.messages).orderBy("created_at", "desc").limit(20).get();
       var dizi = [];
       son.forEach(function(d){ dizi.push(Object.assign({ id: d.id }, d.data())); });
       dizi.reverse().forEach(function(m){
@@ -186,6 +199,7 @@
         addMsg(m.display_name, b ? "[uygunsuz ifade gizlendi]" : m.body,
           m.uid === ZG.uidAl(user) ? "me" : null, null,
           { id: m.id, likes: m.likes || 0, saat: ZG.fmtSaat(m.created_at),
+            baslangic: m.created_at ? new Date(m.created_at.toDate()).getTime() : Date.now(),
             loyalty: (m.uid === ZG.uidAl(user) && profil) ? profil.loyalty : null,
             avatar_url: (m.uid === ZG.uidAl(user) && profil) ? profil.avatar_url : null,
             avatar_preset: (m.uid === ZG.uidAl(user) && profil) ? profil.avatar_preset : null });
@@ -205,7 +219,8 @@
           if (joined && m.created_at && (Date.now() - new Date(m.created_at.toDate()).getTime()) > 8000) return;
           var b = ZG.findBanned(m.body);
           addMsg(m.display_name, b ? "[uygunsuz ifade gizlendi]" : m.body, null, null,
-            { id: ch.doc.id, likes: m.likes || 0, saat: ZG.fmtSaat(m.created_at) });
+            { id: ch.doc.id, likes: m.likes || 0, saat: ZG.fmtSaat(m.created_at),
+              baslangic: m.created_at ? new Date(m.created_at.toDate()).getTime() : Date.now() });
         });
       });
 
@@ -249,12 +264,46 @@
     if (e.key === "Enter"){ e.preventDefault(); joinRoom(); }
   });
 
+
+  /* ---------- komutlar: /sil ---------- */
+  // yonetici /sil yazinca tum sohbet mesajlari silinir
+  async function komutIsle(metin){
+    var t = metin.trim().toLowerCase();
+    if (t !== "/sil" && t !== "/temizle") return false;
+
+    var p = profil || await ZG.profil(user);
+    var rol = (p && p.role) ? p.role : "user";
+    if (rol !== "owner" && rol !== "admin" && rol !== "mod"){
+      addMsg(null, "Bu komutu kullanma yetkin yok.", "sys");
+      return true;
+    }
+
+    try {
+      var s2 = await db.collection(K.messages).limit(300).get();
+      var isler = [];
+      s2.forEach(function(d){ isler.push(d.ref.delete().catch(function(){})); });
+      await Promise.all(isler);
+      msgs.innerHTML = "";
+      addMsg(null, "Sohbet temizlendi (" + isler.length + " mesaj silindi).", "sys");
+      ZG.modKaydet("", "", "sohbet_temizle", isler.length + " mesaj");
+    } catch(e){
+      addMsg(null, "Sohbet silinemedi: " + e.message, "sys");
+    }
+    return true;
+  }
+
   /* ---------- mesaj gönderme ---------- */
   $("chatForm").addEventListener("submit", async function(e){
     e.preventDefault();
     var inp = $("chatInput");
     var v = inp.value.trim();
     if (!v || !joined) return;
+
+    // komut mu?
+    if (v.charAt(0) === "/"){
+      inp.value = "";
+      if (await komutIsle(v)) return;
+    }
 
     var sust = await ZG.susturmaDurumu();
     if (sust){
